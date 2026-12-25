@@ -1,37 +1,42 @@
-// Serveur du duel « Une pompe de plus ». Aucune dépendance : Node 22 suffit.
+// Serveur du duel « Une pompe de plus ». Scores et vidéos sont gardés dans Postgres (Neon).
 import http from 'node:http';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import pg from 'pg';
 
 const PORT = process.env.PORT || 3000;
-const DATA = path.resolve(process.env.DATA_DIR || './data');
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const CODE = process.env.DUEL_CODE || '';
-const MB = 1024 * 1024, MAX_VIDEO = 32 * MB, MAX_TOTAL = Number(process.env.MAX_VIDEOS_MB || 850) * MB;
+const MB = 1024 * 1024, MAX_VIDEO = 32 * MB, MAX_TOTAL = Number(process.env.MAX_VIDEOS_MB || 500) * MB, CHUNK = 256 * 1024;
 if (CODE.length < 8) { console.error('DUEL_CODE doit être défini et compter au moins 8 caractères.'); process.exit(1); }
 
-const VIDEOS = path.join(DATA, 'videos'), DB = path.join(DATA, 'duel.json'), KEY = path.join(DATA, 'session.key');
-fs.mkdirSync(VIDEOS, { recursive: true });
-if (!fs.existsSync(KEY)) fs.writeFileSync(KEY, crypto.randomBytes(32), { mode: 0o600 });
-const secret = fs.readFileSync(KEY);
-const state = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB, 'utf8')) : { duel: {}, clips: {} };
+if (!/^postgres(ql)?:\/\//.test(DATABASE_URL)) { console.error('DATABASE_URL doit contenir l’adresse de la base Neon (elle commence par postgresql://).'); process.exit(1); }
+
+const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 4, idleTimeoutMillis: 20000, connectionTimeoutMillis: 20000 });
+pool.on('error', (e) => console.error('Connexion perdue :', e.message)); // Neon s'endort : la suivante se rouvre seule
+async function tx(job) {
+  const c = await pool.connect(); let broken;
+  try { await c.query('BEGIN'); const r = await job(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch((x) => { broken = x; }); throw e; } finally { c.release(broken); }
+}
+
+// L'état est lu une fois au démarrage puis servi depuis la mémoire, pour laisser la base dormir.
+const state = { duel: {}, clips: {} };
+await pool.query(`CREATE TABLE IF NOT EXISTS docs (col text, id text, data jsonb NOT NULL, PRIMARY KEY (col, id));
+  CREATE TABLE IF NOT EXISTS videos (id text PRIMARY KEY, size int NOT NULL, at timestamptz NOT NULL DEFAULT now());
+  CREATE TABLE IF NOT EXISTS chunks (id text REFERENCES videos ON DELETE CASCADE, n int, data bytea NOT NULL, PRIMARY KEY (id, n));`);
+await pool.query("INSERT INTO docs VALUES ('meta', 'session', $1) ON CONFLICT DO NOTHING", [{ key: crypto.randomBytes(32).toString('hex') }]);
+let secret;
+for (const { col, id, data } of (await pool.query('SELECT * FROM docs')).rows) { if (col === 'meta') secret = data.key; else if (Object.hasOwn(state, col)) state[col][id] = data; }
 
 const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
 // Changer DUEL_CODE déconnecte tout le monde.
 const token = crypto.createHmac('sha256', secret).update(hash(CODE)).digest('hex');
 const same = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
 
-// Écritures l'une après l'autre, avec remplacement atomique du fichier.
+// Écritures l'une après l'autre.
 let queue = Promise.resolve();
 const exclusive = (job) => { const p = queue.then(job); queue = p.catch(() => {}); return p; };
-async function commit(next) {
-  const f = await fsp.open(DB + '.tmp', 'w');
-  try { await f.writeFile(JSON.stringify(next)); await f.sync(); } finally { await f.close(); }
-  await fsp.rename(DB + '.tmp', DB);
-  state.duel = next.duel; state.clips = next.clips;
-}
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function merge(a, b) {
   const out = { ...a };
@@ -52,59 +57,56 @@ const json = (res, status, body, headers = {}) => {
   res.end(JSON.stringify(body));
 };
 
-const file = (id) => path.join(VIDEOS, id);
 const VIDEO_ID = /^[a-f0-9]{32}-(mp4|webm)$/;
-
-// Fait de la place en supprimant les vidéos les plus anciennes. Le score n'est jamais touché.
-async function makeRoom(needed) {
-  const ids = (await fsp.readdir(VIDEOS)).filter((f) => VIDEO_ID.test(f));
-  const list = await Promise.all(ids.map(async (id) => { const s = await fsp.stat(file(id)); return { id, size: s.size, at: s.mtimeMs }; }));
-  list.sort((a, b) => a.at - b.at);
-  let total = list.reduce((s, f) => s + f.size, 0);
-  const gone = new Set();
-  while (total + needed > MAX_TOTAL && list.length) { const f = list.shift(); total -= f.size; gone.add(f.id); }
-  if (total + needed > MAX_TOTAL) throw new HttpError(507);
-  if (!gone.size) return;
-  await commit({ duel: state.duel, clips: Object.fromEntries(Object.entries(state.clips).filter(([, c]) => !gone.has(c.asset))) });
-  for (const id of gone) await fsp.rm(file(id), { force: true });
-}
+const vacuum = () => pool.query('VACUUM chunks').catch((e) => console.error('VACUUM :', e.message)); // rend la place libérée
 
 async function upload(req, res) {
   const ext = { 'video/mp4': 'mp4', 'video/webm': 'webm' }[req.headers['content-type']];
   if (!ext) throw new HttpError(415);
   if (Number(req.headers['content-length'] || 0) > MAX_VIDEO) throw new HttpError(413);
-  const tmp = path.join(DATA, crypto.randomUUID() + '.part');
-  let size = 0, head = Buffer.alloc(0);
-  try {
-    await pipeline(req, async function* (src) {
-      for await (const c of src) {
-        size += c.length; if (size > MAX_VIDEO) throw new HttpError(413);
-        if (head.length < 12) head = Buffer.concat([head, c]).subarray(0, 12);
-        yield c;
-      }
-    }, fs.createWriteStream(tmp));
-    const ok = ext === 'mp4' ? head.subarray(4, 8).toString('latin1') === 'ftyp' : head.subarray(0, 4).toString('hex') === '1a45dfa3';
-    if (!ok) throw new HttpError(415);
-    const id = crypto.randomBytes(16).toString('hex') + '-' + ext;
-    await exclusive(async () => { await makeRoom(size); await fsp.rename(tmp, file(id)); });
-    json(res, 201, { id, url: '/_blob/' + id, sizeBytes: size, contentType: 'video/' + ext });
-  } finally { await fsp.rm(tmp, { force: true }); }
+  const parts = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > MAX_VIDEO) throw new HttpError(413); parts.push(c); }
+  const body = Buffer.concat(parts);
+  const ok = ext === 'mp4' ? body.subarray(4, 8).toString('latin1') === 'ftyp' : body.subarray(0, 4).toString('hex') === '1a45dfa3';
+  if (!ok) throw new HttpError(415);
+  if (size > MAX_TOTAL) throw new HttpError(507);
+  const id = crypto.randomBytes(16).toString('hex') + '-' + ext;
+  await exclusive(async () => {
+    // Fait de la place en supprimant les vidéos les plus anciennes. Le score n'est jamais touché.
+    const gone = await tx(async (c) => {
+      const list = (await c.query('SELECT id, size FROM videos ORDER BY at')).rows, old = [];
+      let total = list.reduce((s, v) => s + v.size, 0);
+      while (total + size > MAX_TOTAL) { const v = list.shift(); total -= v.size; old.push(v.id); }
+      if (old.length) { await c.query('DELETE FROM videos WHERE id = ANY($1)', [old]); await c.query("DELETE FROM docs WHERE col = 'clips' AND data->>'asset' = ANY($1)", [old]); }
+      await c.query('INSERT INTO videos (id, size) VALUES ($1, $2)', [id, size]);
+      for (let n = 0; n * CHUNK < size; n++) await c.query('INSERT INTO chunks VALUES ($1, $2, $3)', [id, n, body.subarray(n * CHUNK, (n + 1) * CHUNK)]);
+      return old;
+    });
+    if (gone.length) { state.clips = Object.fromEntries(Object.entries(state.clips).filter(([, c]) => !gone.includes(c.asset))); await vacuum(); }
+  });
+  json(res, 201, { id, url: '/_blob/' + id, sizeBytes: size, contentType: 'video/' + ext });
 }
 
 async function sendVideo(req, res, id) {
   if (!VIDEO_ID.test(id)) throw new HttpError(404);
-  let st; try { st = await fsp.stat(file(id)); } catch { throw new HttpError(404); }
-  const h = { 'Content-Type': 'video/' + id.split('-')[1], 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400' };
-  let start = 0, end = st.size - 1, status = 200;
+  const size = (await pool.query('SELECT size FROM videos WHERE id = $1', [id])).rows[0]?.size;
+  if (!size) throw new HttpError(404);
+  const h = { 'Content-Type': 'video/' + id.split('-')[1], 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=604800, immutable' };
+  let start = 0, end = size - 1, status = 200;
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   if (m && (m[1] || m[2])) {
-    if (m[1]) { start = +m[1]; if (m[2]) end = Math.min(end, +m[2]); } else start = Math.max(0, st.size - +m[2]);
-    if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
-    status = 206; h['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    if (m[1]) { start = +m[1]; if (m[2]) end = Math.min(end, +m[2]); } else start = Math.max(0, size - +m[2]);
+    if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    status = 206; h['Content-Range'] = `bytes ${start}-${end}/${size}`;
   }
   res.writeHead(status, { ...h, 'Content-Length': end - start + 1 });
   if (req.method === 'HEAD') return res.end();
-  await pipeline(fs.createReadStream(file(id), { start, end }), res).catch(() => {});
+  for (let n = Math.floor(start / CHUNK); n * CHUNK <= end && !res.destroyed; n++) {
+    const data = (await pool.query('SELECT data FROM chunks WHERE id = $1 AND n = $2', [id, n])).rows[0]?.data;
+    if (!data) return res.destroy();
+    if (!res.write(data.subarray(Math.max(0, start - n * CHUNK), end - n * CHUNK + 1))) await new Promise((r) => { const go = () => { res.off('drain', go); res.off('close', go); r(); }; res.on('drain', go); res.on('close', go); });
+  }
+  res.end();
 }
 
 const PUBLIC = path.join(import.meta.dirname, 'public');
@@ -148,14 +150,13 @@ async function handle(req, res) {
     if (!['PUT', 'PATCH', 'DELETE'].includes(m)) throw new HttpError(405);
     const body = m === 'DELETE' ? null : merge({}, await readJson(req));
     await exclusive(async () => {
-      const docs = { ...state[col] }, known = Object.hasOwn(docs, id);
-      if (m === 'DELETE') delete docs[id];
-      else {
-        if (m === 'PATCH' && !known) throw new HttpError(404);
-        if (!known && Object.keys(docs).length >= 5000) throw new HttpError(507);
-        docs[id] = m === 'PUT' ? body : merge(docs[id], body);
-      }
-      await commit({ ...state, [col]: docs });
+      const known = Object.hasOwn(state[col], id);
+      if (m === 'DELETE') { await pool.query('DELETE FROM docs WHERE col = $1 AND id = $2', [col, id]); delete state[col][id]; return; }
+      if (m === 'PATCH' && !known) throw new HttpError(404);
+      if (!known && Object.keys(state[col]).length >= 5000) throw new HttpError(507);
+      const data = m === 'PUT' ? body : merge(state[col][id], body);
+      await pool.query('INSERT INTO docs VALUES ($1, $2, $3) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data', [col, id, data]);
+      state[col][id] = data;
     });
     return json(res, 200, state);
   }
@@ -163,7 +164,7 @@ async function handle(req, res) {
   const v = /^\/api\/video\/([^/]+)$/.exec(p);
   if (v && m === 'DELETE') {
     if (!VIDEO_ID.test(v[1])) throw new HttpError(404);
-    await exclusive(() => fsp.rm(file(v[1]), { force: true }));
+    await exclusive(async () => { await pool.query('DELETE FROM videos WHERE id = $1', [v[1]]); await vacuum(); });
     return json(res, 200, { deleted: true });
   }
   const b = /^\/_blob\/([^/]+)$/.exec(p);
