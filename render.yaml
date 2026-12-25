@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: une-pompe-de-plus
+    runtime: node
+    region: frankfurt
+    plan: 0.5c-512mb # le disque persistant n'existe pas sur l'offre gratuite
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    disk:
+      name: donnees
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: DUEL_CODE # demandé à la création, jamais écrit dans le code
+        sync: false

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Une pompe de plus</title>
+<meta name="claude:search" content="Duel de pompes entre deux amis sur toute l'année 2027 : une pompe le jour 1, 365 le dernier jour. Deux bonshommes en bâtons blancs font leurs pompes sur un toit la nuit. Chacun filme ses séries dans l'appli, les envoie à l'autre, et le premier qui rate un jour porte le maillot choisi par l'autre pendant une semaine. Vidéos, score et calendrier de l'année. Push-up challenge, habit tracker, défi TikTok.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="theme-color" content="#0b1024">
+<script src="/client.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1024;--ink:#f5f6fc;--soft:#aab2d0;--line:#333d66;--off:#222b50;--a:#1c49c9;--b:#c22a3a;--y:#ffcf70;--at:#6d95ff;--bt:#ff7381}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Nunito,system-ui,sans-serif;font-weight:900;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,8vw,48px)}h2{font-size:28px;margin-bottom:10px}p{margin:0 0 12px;max-width:62ch}
+.band{padding:28px max(16px,calc((100% - 860px)/2))}
+button,input{font:700 16px Nunito,system-ui,sans-serif;min-height:48px;border-radius:14px;color:inherit}
+button{border:2px solid currentColor;background:none;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+input{width:100%;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+label{display:block;font-weight:600;margin-bottom:14px}label input{margin-top:4px}
+.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-block:20px 0!important;text-align:center;position:relative;z-index:1}header p{margin:4px auto 0;color:var(--soft)}
+#scene{display:block;width:100%;height:clamp(300px,34vw,540px)}#scene text{font-family:Nunito,system-ui,sans-serif;font-weight:900;text-anchor:middle;fill:#fff}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);color:#fff}
+.side{padding:16px 14px 18px;text-align:center}.side.a{background:var(--a)}.side.b{background:var(--b)}
+.side b{display:block;font-size:24px;font-weight:900;line-height:1.15;overflow-wrap:anywhere}.side span{display:block}
+.side i{display:block;height:10px;border-radius:5px;background:#0005;margin:8px auto;max-width:260px;overflow:hidden}.side i u{display:block;height:100%;background:#fff;border-radius:5px;transition:width .4s}
+#note{background:#fff;color:#11152b}#note p{margin:0;font-weight:700}
+</style>
+<header class="band"><h1>Une pompe de plus</h1><p id="when">Du 1er janvier au 31 décembre 2027</p></header>
+<svg id="scene" viewBox="0 0 900 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Deux bonshommes face à face sur un toit, la nuit"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1024"/><stop offset="1" stop-color="#2a2f63"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffcf70" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>
+<rect width="900" height="300" fill="url(#sky)"/><g id="far"></g><g id="near"></g>
+<rect y="222" width="900" height="16" fill="#3a4076"/><rect y="238" width="900" height="62" fill="#232850"/><ellipse cx="450" cy="272" rx="300" ry="34" fill="url(#glow)"/>
+<g id="bulbs"></g><text id="goal" x="450" y="112" font-size="82"></text><text id="goalt" x="450" y="138" font-size="17"></text>
+<g id="fa" transform="translate(302 274)"></g><g id="fb" transform="translate(598 274) scale(-1 1)"></g></svg>
+<div class="duel" id="duel"></div>
+<div id="note" class="band" role="status" hidden><p></p></div>
+
+<style>
+.y{background:var(--y);color:#11131f}.y .go{background:#11131f;color:#fff;border-color:#11131f}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns+.btns{margin-top:8px}.btns .go{flex:1 1 100%;font-size:18px;min-height:56px}.btns button{flex:1;padding-inline:10px}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 10px}#stats dt{font-size:14px;line-height:1.25}#stats dd{margin:0;font-size:26px;font-weight:900}#stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0}.y :focus-visible{outline-color:#11131f}.y input{background:#fff;color:#11131f;border-color:#11131f}
+</style>
+<section class="band y" id="load"><p style="margin:0">Chargement du duel…</p></section>
+<section class="band y" id="setup" hidden><h2>Lancez le duel</h2>
+<form id="fset"><label>Ton prénom<input id="nme" maxlength="14" required autocomplete="off"></label>
+<label>Le prénom de ton pote<input id="npal" maxlength="14" required autocomplete="off"></label>
+<label>Le maillot qu'il portera s'il craque en premier<input id="ngage" maxlength="80" autocomplete="off"></label>
+<button class="go">Créer le duel</button></form></section>
+<section class="band y" id="who" hidden><h2>Qui es-tu ?</h2><div class="btns"><button id="wa"></button><button id="wb"></button></div></section>
+<section class="band y" id="play" hidden><h2 id="ptitle"></h2><p id="psub"></p>
+<div class="btns"><button class="go" id="all"></button></div>
+<div class="btns" id="fb0" style="margin-top:8px"><button id="film"></button></div>
+<dl id="stats"></dl>
+<details id="parts"><summary>Compter par séries</summary><div class="btns" id="pb"><button data-add="1">+1</button><button data-add="5">+5</button><button data-add="10">+10</button><button id="undo">Annuler</button></div></details></section>
+
+<style>
+#clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.clip video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#000;border-radius:14px;border:3px solid var(--at)}.clip.b video{border-color:var(--bt)}
+.clip b,.clip span{display:block}.clip span{color:var(--soft);font-size:14px}.clip button{min-height:44px;padding:4px 12px;font-size:14px;margin-top:6px}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--bg);color:var(--ink)}
+#cam{min-height:100%;max-width:560px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+#cam .top{display:flex;justify-content:space-between;align-items:center;gap:10px}#cam h2{margin:0;font-size:24px}#cam p{margin:0}
+#cam .btns>*{flex:1 1 100%}.pick{display:grid;place-items:center;min-height:52px;border:2px solid;border-radius:14px;cursor:pointer;margin:0;text-align:center;position:relative;padding:8px}
+.pick input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.pick:focus-within{outline:3px solid var(--y)}
+#cam .main{background:var(--y);color:#11152b;border-color:var(--y)}
+#view{position:relative;flex:1;min-height:300px;background:#000;border-radius:18px;overflow:hidden;padding:0;border:0}
+#view video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#big{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 2px 14px #000;pointer-events:none}
+#s1{flex:1;display:flex;flex-direction:column;gap:12px}
+#rec{position:absolute;top:12px;left:12px;background:#d3202f;color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+#play2{width:100%;max-height:52vh;background:#000;border-radius:18px}
+</style>
+<section class="band" id="vids" hidden><h2>Vos vidéos</h2><p id="vempty"></p><div id="clips"></div><button id="more" hidden style="margin-top:14px">Voir plus</button></section>
+<dialog id="dlg" aria-labelledby="ftitle"><div id="cam"><div class="top"><h2 id="ftitle"></h2><button id="fclose">Fermer</button></div>
+<div id="s0" class="btns"><p>Cale ton téléphone de profil, à un ou deux mètres, pour qu'on te voie en entier. Le son n'est pas gardé quand tu filmes ici.</p>
+<button class="main" id="live">Filmer ici</button><label class="pick" id="lcap">Ouvrir la caméra du téléphone<input type="file" id="fcap" accept="video/*" capture="user"></label><label class="pick">Choisir une vidéo déjà filmée<input type="file" id="fpick" accept="video/*"></label></div>
+<div id="s1" hidden><button id="view" aria-label="Compter une pompe"><video id="pv" muted playsinline autoplay></video><div id="big"></div><div id="rec" hidden></div></button>
+<p id="tip"></p><div class="btns"><button class="main" id="shoot">Démarrer (5 s pour te placer)</button><button id="flip">Changer de caméra</button></div></div>
+<div id="s2" hidden><video id="play2" controls playsinline></video><label>Combien de pompes sur cette vidéo ?<input id="fcount" type="number" inputmode="numeric" min="1" max="999"></label>
+<div class="btns"><button class="main" id="send"></button><button id="again">Recommencer</button></div></div>
+<p id="fmsg" role="status"></p></div></dialog>
+
+<style>
+.stake{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:16px 0}
+.stake div{border-top:4px solid var(--at);padding-top:10px}.stake div+div{border-color:var(--bt)}
+.stake b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+#fgage{display:flex;gap:8px;align-items:end;flex-wrap:wrap}#fgage label{flex:1 1 220px;margin:0}
+</style>
+<section class="band" id="enjeu" hidden><h2>L'enjeu : une semaine de maillot</h2>
+<p>Le premier qui rate un seul jour porte pendant 7 jours le maillot choisi par l'autre.</p>
+<div class="stake"><div><span id="sa"></span><b id="ga"></b></div><div><span id="sb"></span><b id="gb"></b></div></div>
+<form id="fgage" hidden><label><span id="glab"></span><input id="gage" maxlength="80" autocomplete="off"></label><button>Enregistrer</button></form></section>
+
+<style>
+#cal{display:block;width:100%;max-width:760px;cursor:pointer;touch-action:manipulation}#cal text{fill:var(--soft);font:700 11px Nunito,sans-serif}
+.key{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft)}.key i{display:inline-block;width:14px;height:10px;margin-right:6px}
+.day{border-top:2px solid var(--line);margin-top:16px;padding-top:14px}
+.nav{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}.nav b{text-align:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-bottom:10px}
+.bar{grid-column:1/-1;height:12px;background:var(--off)}.bar i{display:block;height:100%}
+#fday{display:flex;gap:8px;align-items:end}#fday label{flex:1;margin:0}
+</style>
+<section class="band" id="annee"><h2>L'année, jour par jour</h2>
+<div class="key" id="key"></div>
+<svg id="cal" viewBox="0 0 340 216" role="img" aria-label="Calendrier 2027, un jour par case"></svg>
+<div class="day"><div class="nav"><button id="prev" aria-label="Jour précédent">‹</button><b id="dname"></b><button id="next" aria-label="Jour suivant">›</button></div>
+<div id="drows"></div>
+<form id="fday" hidden><label>Corriger mon total ce jour-là<input id="dval" type="number" inputmode="numeric" min="0" max="2000"></label><button>Corriger</button></form></div></section>
+
+<style>#steps{max-width:620px;margin:16px 0}#rules ul{padding-left:20px;margin:0 0 18px;max-width:62ch}#rules li{margin-bottom:6px}</style>
+<section class="band" id="rules"><h2>Ce qui vous attend</h2>
+<p>Le jour 1, une pompe. Le jour 365, trois cent soixante-cinq. En tout, 66 795 pompes chacun.</p>
+<div id="steps"></div>
+<h2>Les règles dans l'appli</h2>
+<ul><li>Un seul geste par jour : « Valider ». Score, jours d'affilée, jours ratés et perdant sont calculés tout seuls.</li>
+<li>Vous pouvez faire vos pompes en plusieurs séries dans la journée : elles s'additionnent.</li>
+<li>Filmer une série l'ajoute à ton total. C'est toi qui indiques le nombre de pompes, l'autre vérifie en regardant.</li>
+<li>La journée finit à minuit, heure de Paris. Vous avez jusqu'à midi le lendemain pour noter un oubli.</li>
+<li>Après midi, une correction reste possible, mais elle s'affiche « noté après coup » pour l'autre.</li>
+<li>Quand l'espace vidéo est plein, les vidéos les plus anciennes s'effacent. Le score, lui, est toujours gardé.</li>
+<li>Douleur aux épaules, aux poignets ou dans la poitrine : on s'arrête. Décidez dès maintenant si une blessure met le duel en pause.</li></ul>
+<div class="btns"><button id="copy">Copier le score à envoyer</button><button id="swap" hidden>Changer de joueur</button></div></section>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>
+{
+const $=i=>document.getElementById(i), T0=Date.UTC(2027,0,1), DAY=864e5, P=['a','b'], other=p=>p==='a'?'b':'a';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(){try{return localStorage.getItem('duel-me')}catch{return null}},set(v){try{v?localStorage.setItem('duel-me',v):localStorage.removeItem('duel-me')}catch{}}};
+// Le jour est compté à l'heure de Paris pour que les deux joueurs aient le même minuit.
+const clock=()=>{const o={};for(const p of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()))o[p.type]=+p.value;
+  return{n:Math.round((Date.UTC(o.year,o.month-1,o.day)-T0)/DAY)+1,h:o.hour}};
+const dt=n=>new Date(T0+(n-1)*DAY), fmt=(n,o)=>new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',...o}).format(dt(n));
+const long=n=>fmt(n,{weekday:'long',day:'numeric',month:'long'}), nf=x=>x.toLocaleString('fr-FR'), pompes=n=>nf(n)+(n>1?' pompes':' pompe');
+const MS=[...Array(12)].map((_,m)=>fmt((Date.UTC(2027,m,1)-T0)/DAY+1,{month:'short'}).replace('.',''));
+let assets=null,clips=[],cready=false,showN=6,ckey='';
+let db=null,docs={},ready=false,me=store.get(),canWrite=true,sel=null,msg='',undo=[],pending={},busy={};
+if(!P.includes(me))me=null;
+
+const mkey=(p,n)=>`m-${p}-${dt(n).getUTCMonth()+1}`, dkey=n=>String(dt(n).getUTCDate());
+const reps=(p,n)=>{const k=mkey(p,n),d=dkey(n);const v=pending[k]?.days?.[d]??docs[k]?.days?.[d];return Number.isFinite(v)?v:0};
+const late=(p,n)=>!!(pending[mkey(p,n)]?.late?.[dkey(n)]??docs[mkey(p,n)]?.late?.[dkey(n)]);
+const name=p=>docs['p-'+p]?.name||(p==='a'?'Toi':'Ton pote');
+const set=()=>!!(docs['p-a']?.name&&docs['p-b']?.name);
+const judged=()=>{const c=clock();return Math.min(365,c.h<12?c.n-2:c.n-1)};
+const miss=p=>{const j=judged();for(let n=1;n<=j;n++)if(reps(p,n)<n)return n;return 0};
+const total=p=>{let s=0;const m=Math.min(365,clock().n);for(let n=1;n<=m;n++)s+=reps(p,n);return s};
+
+const say=t=>{msg=t;draw()};
+const fail=()=>say(`Ça n'a pas été enregistré. Vérifie ta connexion puis réessaie.`);
+async function flush(k){ // une seule écriture à la fois par document
+  if(busy[k]||!pending[k])return;busy[k]=true;const send=pending[k];
+  try{const r=db.doc('duel/'+k);
+    try{docs[k]?await r.update(send):await merge(r,send)}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(s=>setTimeout(s,600+Math.random()*600));await merge(r,send)}
+    const c=docs[k]||{};docs[k]={...c,days:{...c.days,...send.days},late:{...c.late,...send.late}};
+    if(pending[k]===send)delete pending[k];if(msg.startsWith('Ça n'))msg='';
+  }catch(e){delete pending[k];busy[k]=false;undo=[];fail();return}
+  busy[k]=false;draw();if(pending[k])flush(k);
+}
+async function merge(r,send){const s=await r.get();s.exists?await r.update(send):await r.set(send)}
+function put(n,v){const k=mkey(me,n),d=dkey(n),c=clock(),q=pending[k]||{};
+  const isLate=c.n>n+1||(c.n===n+1&&c.h>=12);
+  pending[k]={days:{...q.days,[d]:v},late:{...q.late,...(isLate?{[d]:true}:{})}};draw();flush(k)}
+function add(v){const n=clock().n;if(n<1||n>365)return;const was=reps(me,n);undo.push([n,was]);put(n,Math.min(2000,v))}
+
+// Bonshommes : chaque pose est recalculée à partir de ses articulations.
+const line=(d,w=9,c='#fff')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+function head(x,y,r,p,mood){const c=`var(--${p}t)`,D='#11152b',m={happy:'M1 6Q7 14 13 5',push:'M4 8H12',sad:'M2 11Q7 4 12 10'}[mood];
+  return`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-16 -7l-13 -4m13 4l-11 6" stroke="${c}" stroke-width="5" stroke-linecap="round"/><circle r="18" fill="#fff"/><path d="M-17 -6Q0 -12 17 -6" fill="none" stroke="${c}" stroke-width="7"/><path d="M4 -1v3m8 -3v3" stroke="${D}" stroke-width="3.4" stroke-linecap="round"/><path d="${m}" fill="none" stroke="${D}" stroke-width="2.8" stroke-linecap="round"/></g>`}
+function figure(p,st,t){
+  if(st==='push'){const k=(1-Math.cos(t*2.7+(p==='b'?1.6:0)))/2,h=60-38*k,A=Math.asin(h/104),sx=6+104*Math.cos(A),sy=-6-h,hx=98,hy=-4,dx=hx-sx,dy=hy-sy,d=Math.min(63.9,Math.hypot(dx,dy)),q=Math.sqrt(1024-d*d/4),L=Math.hypot(dx,dy)||1;
+    const ex=(sx+hx)/2-dy/L*q,ey=(sy+hy)/2+dx/L*q;
+    return line(`M6 -6L${sx} ${sy}`)+line('M6 -6l-5 4',8)+line(`M${sx} ${sy}L${ex} ${ey}L${hx} ${hy}l7 1`,8)+head(sx+22*Math.cos(A),sy-22*Math.sin(A)-5,-A*28,p,'push')}
+  const up=st==='win'?Math.abs(Math.sin(t*3.4+(p==='b'?.9:0)))*9:0,w=st==='win'?Math.sin(t*6)*4:0,y=v=>v-up;
+  let s=line(`M70 ${y(-52)}L56 ${y(-3)}M70 ${y(-52)}L84 ${y(-3)}`)+line(`M70 ${y(-52)}V${y(-98)}`);
+  if(st==='sad')s+=line('M70 -58V-92',30,`var(--${other(p)})`)+line('M70 -96L50 -86L48 -54M70 -96L90 -86L92 -54',8);
+  else s+=line(`M70 ${y(-94)}L48 ${y(-108)}L${42+w} ${y(-138)}M70 ${y(-94)}L92 ${y(-108)}L${98+w} ${y(-138)}`,8);
+  return `<g transform="translate(-46 0)">`+s+head(70,y(-120),st==='sad'?10:0,p,st==='sad'?'sad':'happy')+'</g>'}
+let poses={a:'push',b:'push'},seen=true,last=0;const still=matchMedia('(prefers-reduced-motion:reduce)');
+const paint=t=>P.forEach(p=>$('f'+p).innerHTML=figure(p,poses[p],t));
+function loop(ms){if(seen&&!document.hidden&&!still.matches&&!$('dlg').open&&ms-last>32){last=ms;paint(ms/1000)}requestAnimationFrame(loop)}
+new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe($('scene'));
+{ // décor : ciel, immeubles, guirlande
+  let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;let f='',n='',b='';
+  for(let i=0;i<60;i++)f+=`<circle cx="${R()*900}" cy="${R()*150}" r="${.6+R()}" fill="#fff" opacity="${.3+R()*.6}"/>`;
+  f+='<circle cx="588" cy="52" r="21" fill="#f3ecd2"/><circle cx="596" cy="46" r="18" fill="#12173a"/>';
+  for(let x=0;x<900;){const w=40+R()*50,h=50+R()*70;f+=`<rect x="${x}" y="${222-h}" width="${w}" height="${h}" fill="#262c5c"/>`;x+=w}
+  for(let x=-10;x<900;){const w=46+R()*60,h=22+R()*56,y=222-h;n+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#171c40"/>`;for(let a=x+8;a<x+w-9;a+=13)for(let c=y+8;c<212;c+=15)if(R()>.62)n+=`<rect x="${a}" y="${c}" width="5" height="7" fill="#ffcf70" opacity="${.45+R()*.5}"/>`;x+=w+4}
+  const Y=x=>14+20*Math.sin(((x%300)/300)*Math.PI);let d='M0 14';for(let x=10;x<=900;x+=10)d+=`L${x} ${Y(x)}`;b=`<path d="${d}" fill="none" stroke="#525b94" stroke-width="2"/>`;
+  for(let x=20;x<900;x+=40)b+=`<circle cx="${x}" cy="${Y(x)+7}" r="13" fill="#ffcf70" opacity=".16"/><circle cx="${x}" cy="${Y(x)+7}" r="5" fill="#ffe2a3"/>`;
+  $('far').innerHTML=f;$('near').innerHTML=n;$('bulbs').innerHTML=b}
+
+function verdict(){const x=miss('a'),y=miss('b');if(!x&&!y)return clock().n>366||(clock().n===366&&clock().h>=12)?'365 jours sans rater : personne ne porte le maillot. Respect.':'';
+  if(x&&x===y)return`Vous avez tous les deux raté le ${long(x)}. Égalité : chacun porte le maillot de l'autre pendant une semaine.`;
+  const p=!y||(x&&x<y)?'a':'b',n=p==='a'?x:y,g=docs['p-'+other(p)]?.gage;
+  return`${name(p)} a craqué en premier, le ${long(n)}. ${g?`Maillot à porter pendant une semaine : ${g}.`:`${name(other(p))} choisit le maillot qu'il portera pendant une semaine.`}`}
+
+function draw(){
+  const c=clock(),n=c.n,ok=set();if(sel===null)sel=Math.max(1,Math.min(365,n));
+  $('when').textContent=n<1?`Coup d'envoi le vendredi 1er janvier 2027, dans ${1-n} jour${1-n>1?'s':''}`:n>365?'Le duel 2027 est terminé':`Jour ${n} sur 365, ${long(n)}`;
+  const X1=miss('a'),Y1=miss('b'),lost=ready&&ok&&(X1||Y1)?(X1===Y1?'ab':!Y1||(X1&&X1<Y1)?'a':'b'):'';
+  $('goal').textContent=Math.max(1,Math.min(365,n));$('goalt').textContent=n<1?'pompe le premier jour':n>365?'pompes le dernier jour':n===1?'pompe aujourd’hui':'pompes aujourd’hui';
+  for(const p of P)poses[p]=lost.includes(p)?'sad':n>365||(n>=1&&reps(p,n)>=n)?'win':'push';
+  if(still.matches||!last)paint(0);
+  $('duel').innerHTML=P.map(p=>{const d=n>=1&&n<=365?reps(p,n):0;return`<div class="side ${p}"><b>${esc(name(p))}</b><i><u style="width:${n<1?0:n>365?100:Math.min(100,d/n*100)}%"></u></i><span>${n<1?'Prêt pour le jour 1':n>365?'Terminé':d>=n?'Fait pour aujourd’hui':`${nf(d)} sur ${n} aujourd’hui`}</span><span>${pompes(ready?total(p):0)} en tout</span></div>`}).join('');
+  const m=msg||(ready&&ok?verdict():'');$('note').hidden=!m;$('note').firstElementChild.textContent=m;
+  $('load').hidden=ready;$('setup').hidden=!ready||ok||!canWrite;$('who').hidden=!ready||!ok||!!me||!canWrite;
+  $('play').hidden=!ready||!ok||!me||!canWrite;$('enjeu').hidden=!ready||!ok;$('swap').hidden=!me||!ok;
+  if(ok)for(const p of P)$('w'+p).textContent=name(p);
+  if(me&&ok){const live=n>=1&&n<=365,d=live?reps(me,n):0,left=live?Math.max(0,n-d):0;
+    $('ptitle').textContent=!live?(n<1?`${name(me)}, ça commence bientôt`:'C’est fini'):left?`${name(me)}, encore ${pompes(left)}`:`Bien joué ${name(me)}, c’est fait`;
+    const y=n-1,ym=y>=1&&y<=365&&reps(me,y)<y;
+    $('psub').textContent=n<1?'Le comptage démarre le 1er janvier, avec une seule pompe. D’ici là, envoyez-vous une vidéo d’essai : elle ne compte pas.':ym&&c.h<12?`Attention : hier n'est pas complet (${reps(me,y)} sur ${y}). Tu as jusqu'à midi pour le noter dans le calendrier.`:!live?'':left?'Fais-les en une ou plusieurs fois, puis valide.':n<365?`Demain, ce sera ${n+1}.`:'C’était le dernier jour.';
+    $('pb').hidden=!live;$('fb0').hidden=!assets||n>365;$('film').textContent=n<1?'Essayer la caméra':'Filmer mes pompes';$('parts').hidden=!live;$('all').hidden=!live;$('all').disabled=!left;$('all').textContent=left?`Valider mes ${pompes(Math.max(1,n))}`:'Journée validée';
+    const j=Math.min(365,Math.max(0,n));let streak=0;for(let i=live&&left?n-1:j;i>=1&&reps(me,i)>=i;i--)streak++;const tot=total(me);
+    $('stats').innerHTML=[[nf(streak),streak>1?'jours d’affilée':'jour d’affilée'],[nf(tot),'pompes faites'],[nf(Math.max(0,66795-tot)),'pompes restantes']].map(([a,b])=>`<div><dt>${b}</dt><dd>${a}</dd></div>`).join('');$('undo').disabled=!undo.length}
+  if(ok){for(const p of P){$('s'+p).textContent=`Si ${name(p)} craque, il porte`;$('g'+p).textContent=docs['p-'+other(p)]?.gage||`Au choix de ${name(other(p))}`}
+    $('fgage').hidden=!me||!canWrite;if(me){$('glab').textContent=`Le maillot que tu imposes à ${name(other(me))}`;const g=$('gage');if(document.activeElement!==g&&!g.dataset.dirty)g.value=docs['p-'+me]?.gage||''}}
+  cal(n);day(n);drawClips()}
+
+const X=30,W=10,Hh=18;
+function cal(today){const j=judged();let s=MS.map((m,i)=>`<text x="0" y="${i*Hh+12}">${esc(m)}</text>`).join('');
+  for(let n=1;n<=365;n++){const d=dt(n),x=X+(d.getUTCDate()-1)*W,y=d.getUTCMonth()*Hh;
+    P.forEach((p,i)=>{const r=reps(p,n),done=r>=n,bad=n<=j&&!done&&ready&&set();s+=`<rect x="${x}" y="${y+1+i*8}" width="8.6" height="7" fill="${done?`var(--${p}t)`:'var(--off)'}"/>`+(bad?`<path d="M${x+2} ${y+2.5+i*8}l4.6 4m0-4l-4.6 4" stroke="var(--ink)" stroke-width="1.3"/>`:'')});
+    if(n===sel||n===today)s+=`<rect x="${x-.7}" y="${y+.2}" width="10" height="16.6" fill="none" stroke="${n===sel?'var(--ink)':'var(--y)'}" stroke-width="1.6"/>`}
+  $('cal').innerHTML=s;$('key').innerHTML=P.map(p=>`<span><i style="background:var(--${p}t)"></i>${esc(name(p))}</span>`).join('')+'<span>× jour raté</span>'}
+function day(today){$('dname').textContent=`${long(sel)} : ${pompes(sel)}`;$('prev').disabled=sel<=1;$('next').disabled=sel>=365;
+  $('drows').innerHTML=sel>today?`<p>À venir. Il restera ${365-sel} jour${365-sel>1?'s':''} après celui-là.</p>`:P.map(p=>{const r=reps(p,sel);return`<div class="row"><span>${esc(name(p))}${late(p,sel)?' (noté après coup)':''}</span><b>${nf(r)} sur ${sel}</b><div class="bar"><i style="width:${Math.min(100,r/sel*100)}%;background:var(--${p}t)"></i></div></div>`}).join('');
+  $('fday').hidden=!(ready&&set()&&me&&canWrite&&sel<=today);const v=$('dval');if(document.activeElement!==v)v.value=reps(me||'a',sel)}
+
+$('steps').innerHTML=[1,31,100,200,300,365].map(n=>`<div class="row"><span>${fmt(n,{day:'numeric',month:'long'})}</span><b>${pompes(n)}</b><div class="bar"><i style="width:${n/3.65}%;background:var(--y)"></i></div></div>`).join('');
+const pick=n=>{sel=Math.max(1,Math.min(365,n));$('dval').blur();draw()};
+$('prev').onclick=()=>pick(sel-1);$('next').onclick=()=>pick(sel+1);
+$('cal').onclick=e=>{const r=$('cal').getBoundingClientRect(),k=340/r.width,d=Math.floor(((e.clientX-r.left)*k-X)/W)+1,m=Math.floor((e.clientY-r.top)*k/Hh);
+  if(d<1||m<0||m>11||d>new Date(Date.UTC(2027,m+1,0)).getUTCDate())return;pick((Date.UTC(2027,m,d)-T0)/DAY+1)};
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>add(reps(me,clock().n)+ +b.dataset.add);
+$('all').onclick=()=>add(clock().n);
+$('undo').onclick=()=>{const u=undo.pop();if(u)put(...u)};
+$('fday').onsubmit=e=>{e.preventDefault();const v=Math.round(+$('dval').value);if(v>=0&&v<=2000){$('dval').blur();undo.push([sel,reps(me,sel)]);put(sel,v)}};
+const choose=p=>{me=p;store.set(p);undo=[];delete $('gage').dataset.dirty;draw()};
+$('wa').onclick=()=>choose('a');$('wb').onclick=()=>choose('b');$('swap').onclick=()=>{choose(null);scrollTo(0,0)};
+$('fset').onsubmit=async e=>{e.preventDefault();const b=e.submitter,A=$('nme').value.trim(),B=$('npal').value.trim(),g=$('ngage').value.trim();if(!A||!B)return;if(b)b.disabled=true;
+  try{await db.doc('duel/p-b').set({name:B});await db.doc('duel/p-a').set({name:A,gage:g});docs['p-a']={name:A,gage:g};docs['p-b']={name:B};msg='';choose('a')}catch{fail()}if(b)b.disabled=false};
+$('gage').oninput=()=>$('gage').dataset.dirty=1;
+$('fgage').onsubmit=async e=>{e.preventDefault();const g=$('gage').value.trim(),b=e.submitter,k='p-'+me;if(b)b.disabled=true;
+  try{await db.doc('duel/'+k).update({gage:g});docs[k]={...docs[k],gage:g};delete $('gage').dataset.dirty;$('gage').blur();msg='';draw()}catch{fail()}if(b)b.disabled=false};
+$('copy').onclick=async()=>{const n=clock().n,b=$('copy');const t=n<1?`Défi 2027 : une pompe de plus chaque jour. Coup d'envoi dans ${1-n} jour${1-n>1?'s':''}. Le premier qui rate porte le maillot choisi par l'autre.`:`Jour ${Math.min(n,365)} sur 365. `+P.map(p=>`${name(p)} : ${n<=365?`${reps(p,n)}/${n} aujourd'hui, `:''}${pompes(total(p))} en tout`).join('. ')+'. '+verdict();
+  try{await navigator.clipboard.writeText(t.trim());b.textContent='Copié'}catch{b.textContent='Copie impossible ici'}setTimeout(()=>b.textContent='Copier le score à envoyer',2000)};
+
+// Vidéos envoyées
+const dayName=n=>n<1?'essai':`jour ${n}`;
+function drawClips(){$('vids').hidden=!ready||!set();const k=JSON.stringify([clips,showN,me,!!assets,name('a'),name('b'),cready]);if(k===ckey)return;ckey=k;
+  $('vempty').textContent=!cready?'Chargement des vidéos…':clips.length?'':assets?'Aucune vidéo pour l’instant. La première que tu envoies s’affichera ici, chez vous deux.':'Aucune vidéo pour l’instant. Pour en envoyer, il faut être invité comme Éditeur.';
+  $('vempty').hidden=!$('vempty').textContent;const L=clips.slice(0,showN),box=$('clips'),old=new Map([...box.children].map(e=>[e.dataset.id,e]));
+  // les vidéos déjà affichées restent en place pour ne pas couper la lecture
+  box.replaceChildren&&[...old].forEach(([id,e])=>{if(!L.some(c=>c.key===id))e.remove()});
+  L.forEach((c,i)=>{let e=old.get(c.key);if(!e){e=document.createElement('div');e.dataset.id=c.key;const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src='/_blob/'+c.asset;
+      v.onerror=()=>{e.querySelector('span').textContent='Vidéo illisible sur cet appareil ou supprimée'};e.append(v,document.createElement('b'),document.createElement('span'))}
+    e.className='clip '+c.p;e.querySelector('b').textContent=`${name(c.p)}, ${dayName(c.n)}`;e.querySelector('span').textContent=`${pompes(c.reps)}, ${new Date(c.at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`;
+    e.querySelector('button')?.remove();if(c.p===me&&assets){const b=document.createElement('button');b.textContent='Supprimer';b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{delete b.dataset.ok;b.textContent='Supprimer'},4000)}else del(c,b)};e.append(b)}
+    if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});
+  $('more').hidden=clips.length<=showN}
+async function del(c,b){b.disabled=true;try{await assets.delete(c.asset);await db.doc('clips/'+c.key).delete()}catch{b.disabled=false;b.textContent='Échec, réessaie'}}
+$('more').onclick=()=>{showN+=12;drawClips()};
+
+// Tournage
+let film=null,stream=null,rec=null,face='user',tick=0,purl='';
+const fm=t=>$('fmsg').textContent=t,step=i=>{for(const k of[0,1,2]){$('s'+k).hidden=k!==i}},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const stopCam=()=>{clearInterval(tick);stream?.getTracks().forEach(t=>t.stop());stream=null;$('pv').srcObject=null;$('rec').hidden=true};
+const mime=()=>['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>window.MediaRecorder?.isTypeSupported(m));
+const RATE=900000,MAXS=240,MB=1048576;
+function openFilm(){film={n:Math.max(0,clock().n),count:0,run:Symbol()};if(film.n>365)return;$('ftitle').textContent=film.n?`Jour ${film.n}`:'Vidéo d’essai';fm('');step(0);if(!$('dlg').open)$('dlg').showModal()}
+function closeFilm(){if(film?.busy)return;if(film)film.run=null;if(rec?.state==='recording'){rec.onstop=null;rec.stop()}rec=null;stopCam();$('play2').removeAttribute('src');$('play2').load();if(purl)URL.revokeObjectURL(purl);purl='';film=null;if($('dlg').open)$('dlg').close()}
+$('film').onclick=openFilm;$('fclose').onclick=closeFilm;$('dlg').oncancel=e=>{e.preventDefault();closeFilm()};
+if(!navigator.mediaDevices?.getUserMedia||!mime())$('live').hidden=true;
+async function cam(){const f=film;stopCam();fm('Ouverture de la caméra…');try{sessionStorage.setItem('duel-film','1')}catch{}
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}});
+    if(film!==f||!$('dlg').open){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;const v=$('pv');v.srcObject=s;v.style.transform=face==='user'?'scaleX(-1)':'';v.play().catch(()=>{});f.count=0;$('big').textContent='';$('shoot').disabled=$('flip').disabled=false;$('shoot').textContent='Démarrer (5 s pour te placer)';$('flip').hidden=false;$('tip').textContent='Pendant la vidéo, touche l’image pour compter une pompe, ou indique le total à la fin.';step(1);fm('')
+  }catch(e){if(film!==f)return;step(0);if(e?.name==='NotFoundError')fm('Aucune caméra trouvée sur cet appareil.');else{$('live').hidden=true;fm('L’accès à la caméra est refusé ou indisponible. Autorise-la dans les réglages du navigateur, passe par la caméra du téléphone ou choisis une vidéo déjà filmée.')}}
+  finally{try{sessionStorage.removeItem('duel-film')}catch{}}}
+$('live').onclick=cam;$('flip').onclick=()=>{face=face==='user'?'environment':'user';cam()};
+$('view').onclick=()=>{if(rec?.state==='recording'){film.count++;$('big').textContent=film.count}};
+$('shoot').onclick=async()=>{if(rec?.state==='recording'){rec.stop();return}
+  const f=film,s=stream;$('shoot').disabled=$('flip').disabled=true;for(let i=5;i;i--){$('big').textContent=i;await sleep(1000);if(film!==f||stream!==s)return}
+  $('big').textContent='0';f.count=0;const type=mime(),parts=[];try{rec=new MediaRecorder(s,{mimeType:type,videoBitsPerSecond:RATE})}catch{step(0);stopCam();return fm('Cet appareil ne peut pas enregistrer ici. Passe par la caméra du téléphone.')}
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);rec.onstop=()=>{const b=new Blob(parts,{type:type.split(';')[0]});rec=null;stopCam();b.size?review(b):(step(0),fm('La vidéo est vide. Recommence.'))};rec.start(1000);
+  const t0=Date.now();$('rec').hidden=false;const show=()=>{const z=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`Enregistrement ${Math.floor(z/60)}:${String(z%60).padStart(2,'0')}`;if(z>=MAXS&&rec?.state==='recording')rec.stop()};show();tick=setInterval(show,500);
+  $('shoot').disabled=false;$('shoot').textContent='Terminer';$('flip').hidden=true};
+function review(b){film.blob=b;if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(b);$('play2').src=purl;const left=film.n?film.n-reps(me,film.n):1;$('fcount').value=film.count||Math.max(1,left);$('send').textContent=`Envoyer à ${name(other(me))}`;$('send').disabled=$('again').disabled=false;step(2);fm(film.n?'':'Vidéo d’essai : les pompes ne sont pas comptées.')}
+for(const i of['fcap','fpick'])$(i).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&film){film.count=0;review(f)}};
+$('again').onclick=()=>{$('play2').pause();openFilm()};
+// Réduit une vidéo trop lourde ou au format iPhone en la rejouant dans un canvas.
+async function shrink(file){const m=mime();if(!m||!HTMLCanvasElement.prototype.captureStream)throw 0;const v=document.createElement('video'),u=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.src=u;let id,st;
+  try{await Promise.race([new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j}),sleep(15000).then(()=>{throw 0})]);
+    const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k/2)*2;c.height=Math.round(v.videoHeight*k/2)*2;const x=c.getContext('2d'),parts=[];st=c.captureStream(24);
+    const r=new MediaRecorder(st,{mimeType:m,videoBitsPerSecond:RATE});r.ondataavailable=e=>e.data.size&&parts.push(e.data);const end=new Promise(q=>r.onstop=q);x.drawImage(v,0,0,c.width,c.height);r.start(1000);await v.play();
+    let lt=-1,ls=Date.now();await new Promise((q,j)=>{v.onended=q;id=setInterval(()=>{x.drawImage(v,0,0,c.width,c.height);if(v.currentTime!==lt){lt=v.currentTime;ls=Date.now()}else if(Date.now()-ls>15000)j(0);if(v.currentTime>=MAXS)q();if(Number.isFinite(v.duration))fm(`Préparation de la vidéo : ${Math.round(100*v.currentTime/Math.min(MAXS,v.duration))} %. Garde l’appli ouverte.`)},42)});
+    r.stop();await end;const b=new Blob(parts,{type:m.split(';')[0]});if(!b.size)throw 0;return b
+  }finally{clearInterval(id);v.pause();v.removeAttribute('src');st?.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(u)}}
+$('send').onclick=async()=>{const f=film,who=me,count=Math.round(+$('fcount').value);if(!f||f.busy)return;if(!(count>=1&&count<=999))return fm('Indique le nombre de pompes, entre 1 et 999.');
+  f.busy=true;$('send').disabled=$('again').disabled=$('fclose').disabled=true;$('play2').pause();let id='';
+  try{let b=f.blob,type=(b.type||'').split(';')[0];const direct=/^video\/(mp4|webm)$/.test(type);
+    if(!f.ready){if(!direct||b.size>10*MB){fm('Préparation de la vidéo…');try{b=await shrink(b)}catch{if(!direct||b.size>32*MB){throw{code:'prep'}}}}f.ready=b}
+    b=f.ready;fm('Envoi de la vidéo…');const up=()=>assets.upload(b,{type:b.type.split(';')[0]});let r;try{r=await up()}catch(e){if(e?.code!=='store_unavailable')throw e;await sleep(1500);r=await up()}
+    id=r.id;const at=Date.now();await db.doc(`clips/${who}-${f.n}-${at}`).set({p:who,n:f.n,reps:count,at,asset:id});id='';
+    if(f.n){undo.push([f.n,reps(who,f.n)]);put(f.n,Math.min(2000,reps(who,f.n)+count))}
+    f.busy=false;closeFilm();const t=`Vidéo envoyée : ${name(other(who))} la verra en ouvrant l’appli.`;say(t);setTimeout(()=>{if(msg===t)say('')},7000)
+  }catch(e){if(id)assets.delete(id).catch(()=>{});f.busy=false;$('send').disabled=$('again').disabled=false;
+    fm({prep:'Cette vidéo ne peut pas être préparée ici. Filme une série plus courte, ou en MP4.',too_large:'La vidéo est trop lourde. Filme une série plus courte.',quota_or_state:'L’espace vidéo est plein. Supprimez d’anciennes vidéos, puis renvoie celle-ci.',unsupported_type:String(e?.message||'Format refusé.')}[e?.code]||'L’envoi a échoué, et rien n’a été compté. Vérifie ta connexion puis réessaie.')}
+  $('fclose').disabled=false};
+
+let shown=JSON.stringify(clock());setInterval(()=>{const k=JSON.stringify(clock());if(k!==shown){const was=JSON.parse(shown).n;shown=k;if(sel===was){sel=null}undo=[];draw()}},20000);
+draw();requestAnimationFrame(loop);
+(async()=>{
+  const slow=setTimeout(()=>say('Le duel met du temps à charger. Vérifie ta connexion : il s’affichera dès qu’il répond.'),10000);
+  const off=t=>{clearTimeout(slow);$('load').firstElementChild.textContent='Le duel n’est pas disponible ici.';say(t)};
+  db=await(window.claude?.use?.('db')??null);
+  if(!db)return off('Recharge la page pour te reconnecter.');
+  window.claude.use('user').then(async u=>{if(u&&await u.can('data.write')===false){canWrite=false;say('Tu peux suivre le duel, mais pas noter tes pompes. Demande à l’autre de t’inviter comme Éditeur depuis le menu Partager.')}}).catch(()=>{});
+  window.claude.use('assets').then(a=>{assets=a;draw();let again=0;try{again=sessionStorage.getItem('duel-film');sessionStorage.removeItem('duel-film')}catch{}if(again&&a){const w=setInterval(()=>{if(ready&&me&&set()){clearInterval(w);openFilm()}},300);setTimeout(()=>clearInterval(w),10000)}}).catch(()=>{});
+  db.collection('clips').onSnapshot(s=>{clips=s.docs.map(x=>({key:x.id,...x.data()})).filter(c=>P.includes(c.p)&&/^[\w-]+$/.test(c.asset)&&Number.isFinite(c.n)&&Number.isFinite(c.reps)&&Number.isFinite(c.at)).sort((x,y)=>y.at-x.at);if(!s.metadata.fromCache)cready=true;drawClips()},()=>{cready=true;drawClips()});
+  db.collection('duel').onSnapshot(s=>{if(s.metadata.fromCache&&!ready&&!s.size)return;
+    const d={};for(const x of s.docs)d[x.id]=x.data();docs=d;
+    if(!s.metadata.fromCache){clearTimeout(slow);if(!ready){ready=true}if(msg.startsWith('Le duel met'))msg=''}
+    draw()},()=>off('La connexion au duel est coupée. Rouvre la page pour continuer.'));
+})();
+}
+</script></body></html>
